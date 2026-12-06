@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Link Send</title>
+
+  <!-- Minimalist white rounded icon with black diagonal straight arrow -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='%23ffffff' stroke='%23eaeaea' stroke-width='2'/%3E%3Cpath d='M20 44L44 20M44 20H25M44 20V39' stroke='%23111111' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: [
+              '-apple-system',
+              'BlinkMacSystemFont',
+              '"Apple SD Gothic Neo"',
+              '"Pretendard"',
+              '"Malgun Gothic"',
+              '"Segoe UI"',
+              'sans-serif'
+            ]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#ffffff] text-[#111111] font-sans antialiased min-h-screen overflow-x-hidden flex justify-center px-4 pt-6 pb-24 selection:bg-[#111111] selection:text-white">
+
+  <!-- Main Responsive Container -->
+  <main class="w-full max-w-[560px]">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-3 pb-4 mb-6 border-b border-[#eaeaea]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Minimal Up-Right Black Straight Arrow Icon -->
+        <div class="w-9 h-9 rounded-[12px] bg-[#ffffff] border border-[#eaeaea] shadow-sm flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-[#111111]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="6" y1="18" x2="18" y2="6"></line>
+            <polyline points="8 6 18 6 18 16"></polyline>
+          </svg>
+        </div>
+        <h1 class="text-[20px] font-bold tracking-tight text-[#111111] truncate">Link Send</h1>
+      </div>
+
+      <!-- Sync Status Indicator & Manual Refresh Button -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center gap-1.5 text-[12px] font-medium text-[#767676] bg-[#f8f9fa] border border-[#eaeaea] px-2.5 py-1.5 rounded-full">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-neutral-400 inline-block shrink-0"></span>
+          <span id="syncText" class="whitespace-nowrap">연결 중...</span>
+        </div>
+
+        <button
+          id="refreshBtn"
+          type="button"
+          title="새로고침"
+          aria-label="목록 새로고침"
+          class="w-8 h-8 rounded-full border border-[#eaeaea] bg-[#ffffff] text-[#767676] hover:text-[#111111] hover:border-[#111111] active:scale-95 disabled:opacity-50 flex items-center justify-center transition-all cursor-pointer shrink-0"
+        >
+          <svg id="refreshIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Link Input Card (16px font size prevents iOS Safari auto-zoom) -->
+    <section aria-label="새 링크 추가" class="bg-[#ffffff] border border-[#eaeaea] rounded-[14px] p-4 mb-6 transition-colors duration-200 focus-within:border-[#111111]">
+      <div class="flex flex-col gap-2">
+        <input
+          type="text"
+          id="captionInput"
+          placeholder="캡션 (예: 저녁 맛집, 참고 자료)"
+          autocomplete="off"
+          enterkeyhint="next"
+          class="w-full bg-transparent text-[16px] leading-snug font-semibold text-[#111111] placeholder-[#aaaaaa] outline-none pb-2.5 border-b border-[#f2f2f2] rounded-none"
+        />
+        <input
+          type="text"
+          inputmode="url"
+          id="urlInput"
+          placeholder="여기에 링크를 붙여넣으세요..."
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="send"
+          class="w-full bg-transparent text-[16px] leading-snug text-[#111111] placeholder-[#aaaaaa] outline-none pt-1"
+        />
+      </div>
+
+      <div class="flex justify-end pt-3 mt-1">
+        <button
+          id="addBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 bg-[#111111] text-[#ffffff] text-[14px] font-semibold px-4 py-2.5 rounded-[10px] hover:opacity-85 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+        >
+          <span id="addBtnText">추가</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="6" y1="18" x2="18" y2="6"></line>
+            <polyline points="8 6 18 6 18 16"></polyline>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Link List (Event Delegation Target) -->
+    <section aria-label="저장된 링크 목록">
+      <div id="linkList" class="flex flex-col gap-3">
+        <div class="text-center text-[#a3a3a3] py-14 px-4 text-[14px] border border-dashed border-[#eaeaea] rounded-[14px]">
+          불러오는 중...
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Manual Copy Fallback Modal (Shown only if clipboard permissions are blocked) -->
+  <div
+    id="copyFallbackModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="copyFallbackTitle"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 px-4"
+  >
+    <div class="w-full max-w-[420px] bg-[#ffffff] border border-[#eaeaea] rounded-[14px] p-5 shadow-xl">
+      <h2 id="copyFallbackTitle" class="text-[16px] font-bold text-[#111111] mb-1.5">직접 링크 복사</h2>
+      <p class="text-[13px] text-[#767676] mb-3">브라우저 보안 설정으로 자동 복사가 제한되었습니다. 아래 텍스트를 길게 눌러 복사하세요.</p>
+      <input
+        id="copyFallbackInput"
+        type="text"
+        readonly
+        class="w-full text-[16px] text-[#111111] bg-[#f8f9fa] border border-[#eaeaea] rounded-[10px] px-3 py-2.5 mb-4 outline-none focus:border-[#111111]"
+      />
+      <div class="flex justify-end gap-2">
+        <button
+          id="copyFallbackSelectBtn"
+          type="button"
+          class="px-3.5 py-2 text-[13px] font-semibold text-[#111111] bg-[#ffffff] border border-[#d4d4d4] rounded-[10px] hover:border-[#111111] cursor-pointer"
+        >
+          전체 선택
+        </button>
+        <button
+          id="copyFallbackCloseBtn"
+          type="button"
+          class="px-4 py-2 text-[13px] font-semibold text-[#ffffff] bg-[#111111] rounded-[10px] hover:opacity-85 cursor-pointer"
+        >
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Floating Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-7 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none bg-[#111111] text-[#ffffff] text-[13px] font-medium px-4 py-2.5 rounded-full shadow-lg transition-all duration-200 z-50 whitespace-nowrap max-w-[90vw] truncate"
+  >
+    클립보드에 복사되었습니다
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =======================================================================
+      // 1. Constants & Runtime State
+      // =======================================================================
+      const POLL_INTERVAL_MS = 5000;
+      const GAS_REQUIRED_MESSAGE =
+        '이 파일은 Google Apps Script 전용입니다. 구글 시트의 Apps Script(index.html)에 붙여넣고 웹 앱으로 배포한 URL에서 열어주세요.';
+
+      // In-memory link state & DOM diff tracker
+      let currentLinks = [];
+      let lastRenderedJson = null;
+
+      // Race-condition protection between 5-second polls and user mutations
+      let pendingMutations = 0;
+      let syncVersion = 0;
+      let isRefreshing = false;
+      let toastTimer = null;
+
+      // DOM Elements
+      const captionInput = document.getElementById('captionInput');
+      const urlInput = document.getElementById('urlInput');
+      const addBtn = document.getElementById('addBtn');
+      const addBtnText = document.getElementById('addBtnText');
+      const linkListEl = document.getElementById('linkList');
+      const statusDotEl = document.getElementById('statusDot');
+      const syncTextEl = document.getElementById('syncText');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const refreshIcon = document.getElementById('refreshIcon');
+      const toastEl = document.getElementById('toast');
+
+      // Manual Copy Fallback Modal Elements
+      const copyFallbackModal = document.getElementById('copyFallbackModal');
+      const copyFallbackInput = document.getElementById('copyFallbackInput');
+      const copyFallbackSelectBtn = document.getElementById('copyFallbackSelectBtn');
+      const copyFallbackCloseBtn = document.getElementById('copyFallbackCloseBtn');
+
+      // =======================================================================
+      // 2. Google Apps Script Runtime Check
+      // =======================================================================
+      /**
+       * Returns true only when executed inside a deployed Google Apps Script HtmlService environment.
+       */
+      function hasAppsScript() {
+        return Boolean(typeof google !== 'undefined' && google.script && google.script.run);
+      }
+
+      // =======================================================================
+      // 3. UI Helpers & Safe URL Validation
+      // =======================================================================
+      function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[ch]));
+      }
+
+      /**
+       * Validates and normalizes URLs safely.
+       * - Permits http:// and https:// URLs.
+       * - Safely prepends https:// to valid bare domains (e.g., "naver.com/test").
+       * - Rejects dangerous schemes (javascript:, data:, vbscript:, file:, blob:, etc.)
+       *   and returns null so they render as non-clickable plain text.
+       */
+      function getSafeHref(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return null;
+
+        // Strip ASCII control characters and whitespace when checking dangerous protocols
+        const compact = trimmed.replace(/[\u0000-\u001F\u007F\s]+/g, '').toLowerCase();
+        if (/^(javascript|data|vbscript|file|blob):/i.test(compact)) {
+          return null;
+        }
+
+        // URLs should not contain raw whitespace
+        if (/\s/.test(trimmed)) {
+          return null;
+        }
+
+        // Explicit http:// or https://
+        if (/^https?:\/\//i.test(trimmed)) {
+          try {
+            const parsed = new URL(trimmed);
+            if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname) {
+              return parsed.href;
+            }
+          } catch (_) {
+            return null;
+          }
+          return null;
+        }
+
+        // Reject other explicit schemes unless formatted as hostname:port
+        if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+          const isHostPort = /^(localhost|[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+):\d+(\/|$)/.test(trimmed);
+          if (!isHostPort) {
+            return null;
+          }
+        }
+
+        // Validate bare domain or localhost before prepending https://
+        const isBareDomain = /^(localhost(:\d+)?|([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(:\d+)?)([/?#].*)?$/.test(trimmed);
+        if (!isBareDomain) {
+          return null;
+        }
+
+        try {
+          const parsed = new URL('https://' + trimmed);
+          if (parsed.protocol === 'https:' && parsed.hostname) {
+            return parsed.href;
+          }
+        } catch (_) {
+          return null;
+        }
+        return null;
+      }
+
+      function normalizeLinks(links) {
+        if (!Array.isArray(links)) return [];
+        return links
+          .filter((item) => item && typeof item === 'object' && item.id != null && item.url != null)
+          .map((item) => ({
+            id: String(item.id),
+            caption: String(item.caption || ''),
+            url: String(item.url),
+            timestamp: String(item.timestamp || '')
+          }));
+      }
+
+      function setSyncStatus(label, state) {
+        syncTextEl.textContent = label;
+        const dotMap = {
+          ok: 'bg-emerald-500',
+          syncing: 'bg-amber-400',
+          error: 'bg-red-500',
+          inactive: 'bg-neutral-400'
+        };
+        statusDotEl.className = `w-2 h-2 rounded-full inline-block shrink-0 ${dotMap[state] || dotMap.inactive}`;
+      }
+
+      function setRefreshSpinning(spinning) {
+        isRefreshing = spinning;
+        if (spinning) {
+          refreshIcon.classList.add('animate-spin');
+          refreshBtn.disabled = true;
+        } else {
+          refreshIcon.classList.remove('animate-spin');
+          refreshBtn.disabled = false;
+        }
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-4');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-4');
+        }, 2200);
+      }
+
+      function renderAppsScriptRequiredState() {
+        setSyncStatus('Apps Script 배포 필요', 'inactive');
+        lastRenderedJson = '__GAS_REQUIRED__';
+        linkListEl.innerHTML = `
+          <div class="text-center text-[#767676] py-12 px-5 text-[14px] leading-relaxed bg-[#f8f9fa] border border-dashed border-[#eaeaea] rounded-[14px]">
+            <p class="font-semibold text-[#111111] mb-1.5">Apps Script 배포 필요</p>
+            <p>${escapeHtml(GAS_REQUIRED_MESSAGE)}</p>
+          </div>
+        `;
+      }
+
+      // =======================================================================
+      // 4. Google Apps Script Server Calls (Real-Time Sync & Mutations)
+      // =======================================================================
+      /**
+       * Fetches the latest links from Google Sheets via Code.gs `getLinks()`.
+       */
+      function loadLinks(silent = false, manualTrigger = false) {
+        if (!hasAppsScript()) {
+          renderAppsScriptRequiredState();
+          if (manualTrigger) {
+            showToast('Apps Script 웹 앱으로 배포한 URL에서 열어주세요');
+          }
+          return;
+        }
+
+        if (pendingMutations > 0) return;
+
+        const requestVersion = syncVersion;
+
+        if (!silent || manualTrigger) {
+          setSyncStatus('동기화 중...', 'syncing');
+          if (manualTrigger) setRefreshSpinning(true);
+        }
+
+        google.script.run
+          .withSuccessHandler((links) => {
+            if (manualTrigger) setRefreshSpinning(false);
+            // Discard stale poll responses if a mutation occurred while in flight
+            if (pendingMutations > 0 || requestVersion !== syncVersion) return;
+
+            currentLinks = normalizeLinks(links);
+            renderList(currentLinks);
+            setSyncStatus('실시간 동기화', 'ok');
+            if (manualTrigger) {
+              showToast('목록을 새로고침했습니다');
+            }
+          })
+          .withFailureHandler(() => {
+            if (manualTrigger) setRefreshSpinning(false);
+            if (requestVersion !== syncVersion) return;
+
+            setSyncStatus('연결 확인 필요', 'error');
+            if (manualTrigger) {
+              showToast('동기화에 실패했습니다');
+            }
+          })
+          .getLinks();
+      }
+
+      /**
+       * Adds a new link (with optional caption) via Code.gs `addLink(caption, url)`.
+       */
+      function handleAdd() {
+        if (!hasAppsScript()) {
+          showToast('Apps Script 웹 앱으로 배포한 URL에서 추가할 수 있습니다');
+          return;
+        }
+
+        if (addBtn.disabled) return;
+
+        const caption = captionInput.value.trim();
+        const url = urlInput.value.trim();
+
+        if (!url) {
+          showToast('링크를 입력해주세요');
+          urlInput.focus();
+          return;
+        }
+
+        pendingMutations += 1;
+        syncVersion += 1;
+        const mutationVersion = syncVersion;
+
+        addBtn.disabled = true;
+        addBtnText.textContent = '저장 중...';
+        setSyncStatus('동기화 중...', 'syncing');
+
+        google.script.run
+          .withSuccessHandler((links) => {
+            pendingMutations = Math.max(0, pendingMutations - 1);
+            addBtn.disabled = false;
+            addBtnText.textContent = '추가';
+
+            captionInput.value = '';
+            urlInput.value = '';
+
+            if (pendingMutations === 0 && mutationVersion === syncVersion) {
+              currentLinks = normalizeLinks(links);
+              renderList(currentLinks);
+              setSyncStatus('실시간 동기화', 'ok');
+            }
+            showToast('링크가 추가되었습니다');
+          })
+          .withFailureHandler((err) => {
+            pendingMutations = Math.max(0, pendingMutations - 1);
+            addBtn.disabled = false;
+            addBtnText.textContent = '추가';
+            setSyncStatus('연결 확인 필요', 'error');
+
+            const errMsg = err && err.message ? err.message : '저장 중 오류가 발생했습니다';
+            showToast('저장 실패: ' + errMsg);
+          })
+          .addLink(caption, url);
+      }
+
+      /**
+       * Deletes a link by ID via Code.gs `deleteLink(id)` with optimistic UI update
+       * and automatic rollback if the server call fails.
+       */
+      function handleDelete(id) {
+        if (!id) return;
+
+        if (!hasAppsScript()) {
+          showToast('Apps Script 웹 앱으로 배포한 URL에서 삭제할 수 있습니다');
+          return;
+        }
+
+        const previousLinks = currentLinks.slice();
+
+        // Optimistic UI removal
+        pendingMutations += 1;
+        syncVersion += 1;
+        const mutationVersion = syncVersion;
+
+        currentLinks = currentLinks.filter((item) => item.id !== id);
+        renderList(currentLinks);
+        setSyncStatus('동기화 중...', 'syncing');
+
+        google.script.run
+          .withSuccessHandler((links) => {
+            pendingMutations = Math.max(0, pendingMutations - 1);
+
+            if (pendingMutations === 0 && mutationVersion === syncVersion) {
+              currentLinks = normalizeLinks(links);
+              renderList(currentLinks);
+              setSyncStatus('실시간 동기화', 'ok');
+            }
+            showToast('링크가 삭제되었습니다');
+          })
+          .withFailureHandler(() => {
+            pendingMutations = Math.max(0, pendingMutations - 1);
+
+            // Roll back optimistic removal if no newer mutation superseded it
+            if (pendingMutations === 0 && mutationVersion === syncVersion) {
+              currentLinks = previousLinks;
+              renderList(currentLinks);
+            }
+            setSyncStatus('연결 확인 필요', 'error');
+            showToast('삭제에 실패했습니다. 다시 시도해주세요');
+          })
+          .deleteLink(id);
+      }
+
+      // =======================================================================
+      // 5. iOS Safari & GAS iFrame-Safe Clipboard Copy
+      // =======================================================================
+      /**
+       * Attempts synchronous document.execCommand('copy') directly within a user tap/click gesture.
+       * Uses contentEditable + Range + setSelectionRange(0, 999999) for reliable iOS Safari copying.
+       */
+      function syncExecCommandCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '-9999px';
+        ta.style.fontSize = '16px';
+        ta.style.opacity = '0';
+        ta.style.pointerEvents = 'none';
+        document.body.appendChild(ta);
+
+        const isIOS =
+          /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        let copied = false;
+        try {
+          if (isIOS) {
+            ta.contentEditable = 'true';
+            ta.readOnly = true;
+            const range = document.createRange();
+            range.selectNodeContents(ta);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            ta.setSelectionRange(0, 999999);
+            copied = document.execCommand('copy');
+            selection.removeAllRanges();
+          } else {
+            ta.focus({ preventScroll: true });
+            ta.select();
+            ta.setSelectionRange(0, 999999);
+            copied = document.execCommand('copy');
+          }
+        } catch (_) {
+          copied = false;
+        } finally {
+          document.body.removeChild(ta);
+        }
+
+        return copied;
+      }
+
+      function markCopyButtonCopied(btnEl) {
+        if (!btnEl) return;
+
+        btnEl.textContent = '복사됨';
+        btnEl.classList.remove('bg-[#ffffff]', 'text-[#111111]', 'border-[#d4d4d4]');
+        btnEl.classList.add('bg-[#111111]', 'text-[#ffffff]', 'border-[#111111]');
+
+        if (btnEl._copyResetTimer) {
+          clearTimeout(btnEl._copyResetTimer);
+        }
+        btnEl._copyResetTimer = setTimeout(() => {
+          btnEl.textContent = '복사';
+          btnEl.classList.remove('bg-[#111111]', 'text-[#ffffff]', 'border-[#111111]');
+          btnEl.classList.add('bg-[#ffffff]', 'text-[#111111]', 'border-[#d4d4d4]');
+          btnEl._copyResetTimer = null;
+        }, 1500);
+      }
+
+      function openFallbackCopyModal(text) {
+        copyFallbackInput.value = text;
+        copyFallbackModal.classList.remove('hidden');
+        copyFallbackModal.classList.add('flex');
+
+        setTimeout(() => {
+          copyFallbackInput.focus();
+          copyFallbackInput.select();
+          try {
+            copyFallbackInput.setSelectionRange(0, 999999);
+          } catch (_) {
+            // Ignore selection errors on restricted browsers
+          }
+        }, 20);
+      }
+
+      function closeFallbackCopyModal() {
+        copyFallbackModal.classList.add('hidden');
+        copyFallbackModal.classList.remove('flex');
+      }
+
+      function copyText(text, btnEl) {
+        const onSuccess = () => {
+          markCopyButtonCopied(btnEl);
+          showToast('클립보드에 복사되었습니다');
+        };
+
+        // 1) Synchronous execCommand('copy') first inside user click gesture
+        if (syncExecCommandCopy(text)) {
+          onSuccess();
+          return;
+        }
+
+        // 2) Fallback to modern Clipboard API
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard
+            .writeText(text)
+            .then(onSuccess)
+            .catch(() => {
+              openFallbackCopyModal(text);
+            });
+          return;
+        }
+
+        // 3) Final fallback: manual copy modal with URL pre-selected
+        openFallbackCopyModal(text);
+      }
+
+      // =======================================================================
+      // 6. Diff-Checked DOM Rendering
+      // =======================================================================
+      /**
+       * Renders the link list only when the serialized data actually changes,
+       * preserving active "복사됨" button states and touch gestures across polls.
+       */
+      function renderList(links) {
+        const normalized = normalizeLinks(links);
+        const nextJson = JSON.stringify(normalized);
+
+        if (nextJson === lastRenderedJson) {
+          return;
+        }
+        lastRenderedJson = nextJson;
+
+        if (normalized.length === 0) {
+          linkListEl.innerHTML = `
+            <div class="text-center text-[#a3a3a3] py-14 px-4 text-[14px] border border-dashed border-[#eaeaea] rounded-[14px]">
+              아직 저장된 링크가 없습니다.
+            </div>
+          `;
+          return;
+        }
+
+        linkListEl.innerHTML = normalized.map((item) => {
+          const safeId = escapeHtml(item.id);
+          const safeCaption = item.caption ? escapeHtml(item.caption) : '';
+          const safeUrlText = escapeHtml(item.url);
+          const safeHref = getSafeHref(item.url);
+          const safeTime = escapeHtml(item.timestamp);
+
+          const urlMarkup = safeHref
+            ? `<a
+                 href="${escapeHtml(safeHref)}"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="block text-[13px] text-[#767676] hover:text-[#111111] hover:underline truncate mb-1.5"
+               >${safeUrlText}</a>`
+            : `<div class="block text-[13px] text-[#767676] truncate mb-1.5">${safeUrlText}</div>`;
+
+          return `
+            <article class="bg-[#ffffff] hover:bg-[#f8f9fa] border border-[#eaeaea] rounded-[14px] p-4 flex items-center justify-between gap-3 transition-colors duration-150">
+              <div class="min-w-0 flex-1">
+                ${safeCaption ? `<h2 class="text-[15px] font-semibold text-[#111111] mb-1 break-words">${safeCaption}</h2>` : ''}
+                ${urlMarkup}
+                <time class="block text-[11px] text-[#a3a3a3]">${safeTime}</time>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-action="copy"
+                  data-id="${safeId}"
+                  class="bg-[#ffffff] text-[#111111] border border-[#d4d4d4] hover:bg-[#111111] hover:text-[#ffffff] hover:border-[#111111] text-[13px] font-semibold px-3.5 py-2 rounded-[10px] transition-all cursor-pointer whitespace-nowrap"
+                >
+                  복사
+                </button>
+                <button
+                  type="button"
+                  data-action="delete"
+                  data-id="${safeId}"
+                  title="삭제"
+                  aria-label="링크 삭제"
+                  class="w-9 h-9 flex items-center justify-center rounded-[10px] text-[#b5b5b5] hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // =======================================================================
+      // 7. Event Listeners (Delegation, Korean IME Guard, Modal Controls)
+      // =======================================================================
+      // Event delegation for copy & delete buttons
+      linkListEl.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('button[data-action]');
+        if (!actionBtn || !linkListEl.contains(actionBtn)) return;
+
+        const action = actionBtn.dataset.action;
+        const id = actionBtn.dataset.id;
+        if (!id) return;
+
+        if (action === 'copy') {
+          const targetItem = currentLinks.find((entry) => entry.id === id);
+          if (targetItem) {
+            copyText(targetItem.url, actionBtn);
+          }
+        } else if (action === 'delete') {
+          handleDelete(id);
+        }
+      });
+
+      // Add button click
+      addBtn.addEventListener('click', handleAdd);
+
+      // Manual refresh button click
+      refreshBtn.addEventListener('click', () => {
+        if (!isRefreshing) {
+          loadLinks(false, true);
+        }
+      });
+
+      // Caption Enter key with Korean IME guard
+      captionInput.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (urlInput.value.trim()) {
+            handleAdd();
+          } else {
+            urlInput.focus();
+          }
+        }
+      });
+
+      // URL Enter key with Korean IME guard
+      urlInput.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleAdd();
+        }
+      });
+
+      // Manual Copy Fallback Modal controls
+      copyFallbackSelectBtn.addEventListener('click', () => {
+        copyFallbackInput.focus();
+        copyFallbackInput.select();
+        try {
+          copyFallbackInput.setSelectionRange(0, 999999);
+        } catch (_) {
+          // Ignore selection errors
+        }
+      });
+
+      copyFallbackCloseBtn.addEventListener('click', closeFallbackCopyModal);
+
+      copyFallbackModal.addEventListener('click', (e) => {
+        if (e.target === copyFallbackModal) {
+          closeFallbackCopyModal();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !copyFallbackModal.classList.contains('hidden')) {
+          closeFallbackCopyModal();
+        }
+      });
+
+      // =======================================================================
+      // 8. Initialization & 5-Second Real-Time Polling
+      // =======================================================================
+      if (hasAppsScript()) {
+        loadLinks(false, false);
+
+        // Background sync every 5 seconds while tab is visible and idle
+        setInterval(() => {
+          if (!document.hidden && pendingMutations === 0) {
+            loadLinks(true, false);
+          }
+        }, POLL_INTERVAL_MS);
+
+        // Refresh immediately when returning to the tab on mobile/desktop
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && pendingMutations === 0) {
+            loadLinks(true, false);
+          }
+        });
+      } else {
+        renderAppsScriptRequiredState();
+      }
+    })();
+  </script>
+</body>
+</html>
